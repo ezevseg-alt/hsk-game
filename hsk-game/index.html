@@ -124,7 +124,7 @@ const hasMn = lv => byLevel[lv].length>0 && byLevel[lv].every(r=>r[5]);   // б�
 /* ---------- Хадгалалт ---------- */
 const KEY="hsk_game_v1";
 let S = load();
-function fresh(){ return {gram:{},write:{},xp:0, lvXp:{}, stars:{}, srs:{}, exam:{}, days:[], pinyin:true, sound:true, created:Date.now()}; }
+function fresh(){ return {placed:0,pt:{w:[],g:[]},gram:{},write:{},xp:0, lvXp:{}, stars:{}, srs:{}, exam:{}, days:[], pinyin:true, sound:true, created:Date.now()}; }
 function load(){ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.stars) return Object.assign(fresh(),o);}catch(e){} return fresh(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} paintTop(); }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
@@ -201,6 +201,8 @@ function go(t,arg){
 /* ---------- Түвшний газрын зураг ---------- */
 function vMap(){
   let h=`<div class="note">📌 Зорилго: түвшин бүрийг <b>үе шат</b> (10 үг) бүрээр давж, оноо цуглуулна. Оноо болон үе шатын 80% хүрмэгц <b>түвшний шалгалт</b> нээгдэнэ. Шалгалтад 60%-иас дээш авбал дараагийн түвшин нээгдэнэ.</div>`;
+  const pl=S.placed||0;
+  h+=`<div class="card" id="plc" style="cursor:pointer;border-color:var(--gold)"><h3>🧭 Түвшин тогтоох шалгалт (HSK 1–4)</h3><div class="muted">${pl?`Таны түвшин: <b>HSK ${pl}</b> · HSK 1–${pl} нээлттэй. Дахин өгч болно (асуулт шинэчлэгдэнэ).`:S.placedTried?"Дахин өгч болно — асуулт шинэчлэгдэнэ.":"Ойролцоогоор 80 асуулт. Дүнгээр түвшин тодорч, өмнөх бүх түвшин автоматаар нээгдэнэ."}</div></div>`;
   LEVELS.forEach(lv=>{
     const n=byLevel[lv].length, done=stageDone(lv), tot=stageCount(lv), ok=lvUnlocked(lv), tr=hasMn(lv);
     const pct=tot?Math.round(done/tot*100):0;
@@ -215,6 +217,7 @@ function vMap(){
   });
   $app.innerHTML=h;
   $app.querySelectorAll("[data-lv]").forEach(c=>c.onclick=()=>go("lvl",c.dataset.lv));
+  document.getElementById("plc").onclick=()=>startPlacement();
 }
 
 /* ---------- Түвшин дотор ---------- */
@@ -230,7 +233,7 @@ function vLevel(lv){
       <button class="btn gold" id="exam" ${rd?"":"disabled"}>🎓 HSK ${LV_LABEL[lv]} шалгалт өгөх</button></div>`;
   h+=`<div class="card"><div class="stages">`;
   for(let i=0;i<tot;i++){
-    const s=S.stars[stKey(lv,i)]||0; const prevOk = i===0 || (S.stars[stKey(lv,i-1)]>0);
+    const s=S.stars[stKey(lv,i)]||0; const prevOk = i===0 || (S.stars[stKey(lv,i-1)]>0) || LEVELS.indexOf(lv)<(S.placed||0);
     const cls=s>0?"done":(i===cur?"cur":(prevOk?"":"lock"));
     h+=`<button class="stg ${cls}" data-i="${i}" ${prevOk?"":"disabled"}>${i+1}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`;
   }
@@ -282,6 +285,7 @@ function qView(){
 }
 function answer(k){
   const q=G.cfg.qs[G.i]; const opt=q.opts[k]; const good=opt.id===q.w[0];
+  if(G.cfg.onAnswer) G.cfg.onAnswer(q,good);
   const btns=[...$app.querySelectorAll(".opt")]; btns.forEach(b=>b.disabled=true);
   btns[k].classList.add(good?"ok":"bad");
   if(!good){ const gi=q.opts.findIndex(o=>o.id===q.w[0]); btns[gi].classList.add("ok"); G.streak=0; G.wrong.push(q.w); srsMark(q.w[0],false); }
@@ -426,6 +430,98 @@ function startExam(lv){
     h+=`<button class="btn" id="b">Түвшин рүү буцах</button>`;
     $app.innerHTML=h; document.getElementById("b").onclick=()=>go("map");
   }});
+}
+
+/* ---------- Түвшин тогтоох шалгалт (HSK 1–4) · албан ёсны HSK-ийн бүтэцтэй ---------- */
+const PL={lv:["1","2","3","4"],min:60,
+  cfg:{"1":{ls:4,tf:4,cloze:6,gram:6,order:0,max:200},"2":{ls:4,tf:4,cloze:6,gram:6,order:0,max:200},"3":{ls:3,tf:3,cloze:4,gram:4,order:6,max:300},"4":{ls:3,tf:3,cloze:4,gram:4,order:6,max:300}}};  // албан ёсны HSK: 1–2 → 200 (сонсох+унших), 3–4 → 300 (+бичих); давах 60%
+function pickFresh(arr,n,seen,key){
+  const sh=shuffle(arr); const u=sh.filter(x=>!seen.has(key(x))), o=sh.filter(x=>seen.has(key(x)));
+  return u.concat(o).slice(0,n);
+}
+let SEGSET=null;
+function segSet(){ if(SEGSET) return SEGSET; SEGSET=new Set(); W.forEach(r=>{ if(["1","2","3","4"].includes(r[1])) SEGSET.add(r[2].replace(/[（(].*?[）)]/g,"")); }); return SEGSET; }
+function segment(sent){
+  const st=segSet(); const t=sent.replace(/[，。？！、；：“”"'\s,.?!]/g,""); const out=[]; let i=0;
+  while(i<t.length){ let n=Math.min(4,t.length-i); while(n>1&&!st.has(t.substr(i,n))) n--; out.push(t.substr(i,n)); i+=n; }
+  return out;
+}
+async function startPlacement(){
+  $app.innerHTML=`<div class="card">Шалгалт бэлдэж байна…</div>`;
+  let GR; try{ GR=await loadGram(); }catch(e){ GR={}; }
+  if(!S.pt) S.pt={w:[],g:[]};
+  const seen=new Set(S.pt.g); const used=[];
+  const secs={listen:[],read:[],write:[]};
+  const sentW=(l,hz,py,mn)=>[-(Math.floor(Math.random()*1e9)+1000),"s",hz,py,"",mn,l];
+  PL.lv.forEach(l=>{
+    const P=pool(l); const T=byLevel[l].filter(r=>r[5]); const C=PL.cfg[l];
+    // өгүүлбэрийн сан: дүрмийн хичээлийн жишээнүүд (хятад, пиньинь, монгол)
+    const SE=[]; (GR[l]||[]).forEach((g,gi)=>g.e.forEach((e,k)=>SE.push({hz:e[0],py:e[1],mn:e[2],key:"s:"+l+":"+gi+":"+k})));
+    const allMn=[]; PL.lv.forEach(x=>(GR[x]||[]).forEach(g=>g.e.forEach(e=>allMn.push(e[2]))));
+    const taken=new Set(); const take=(n,filter)=>{ const c=pickFresh(SE.filter(x=>!taken.has(x.key)&&(!filter||filter(x))),n,seen,x=>x.key); c.forEach(x=>{taken.add(x.key);used.push(x.key);}); return c; };
+    const meaningOpts=(x)=>{ const d=shuffle(SE.map(y=>y.mn).concat(allMn).filter((m,i,a)=>m!==x.mn&&a.indexOf(m)===i)).slice(0,3); const id=-(Math.floor(Math.random()*1e8)+1); return {id,opts:shuffle([{id,label:esc(x.mn)}].concat(d.map((m,j)=>({id:id-(j+1)*1000000000,label:esc(m)}))))}; };
+    const ordPick=C.order?take(C.order,x=>{ const sg=segment(x.hz); if(sg.length<3||sg.length>8) return false; x.sg=sg; return true; }):[];
+    // 1. Сонсох: өгүүлбэр сонсоод утгыг сонгох
+    take(C.ls).forEach(x=>{ const m=meaningOpts(x); secs.listen.push({type:"ls",lv:l,w:[m.id,"s",x.hz,x.py,"",x.mn,l],prompt:`<div style="text-align:center;margin:14px 0"><button class="audio" data-say="${esc(x.hz)}">🔊</button></div><div class="q-txt">Сонссон өгүүлбэрийн утгыг сонго</div>`,opts:m.opts,say:x.hz,autosay:true}); });
+    // 1б. Сонсох: үнэн / худал
+    take(C.tf).forEach(x=>{ const truth=Math.random()<.5; const other=shuffle(allMn.filter(m=>m!==x.mn))[0]||x.mn; const id=-(Math.floor(Math.random()*1e8)+1);
+      secs.listen.push({type:"tf",lv:l,w:[id,"s",x.hz,x.py,"",x.mn,l],prompt:`<div style="text-align:center;margin:14px 0"><button class="audio" data-say="${esc(x.hz)}">🔊</button></div><div class="q-txt">Сонссонтой таарч байна уу?</div><div class="card" style="text-align:center">«${esc(truth?x.mn:other)}»</div>`,opts:shuffle([{id:truth?id:id-1,label:"✔ Тийм"},{id:truth?id-1:id,label:"✘ Үгүй"}]),say:x.hz,autosay:true}); });
+    // 2. Унших: өгүүлбэрт тохирох үгийг нөх
+    const cl=[]; take(C.cloze,x=>{ const c=T.concat(P).filter(r=>x.hz.includes(r[2])&&r[2].length>=1&&!/[（(]/.test(r[2])).sort((a,b)=>b[2].length-a[2].length)[0]; if(!c) return false; x.word=c; return true; }).forEach(x=>{
+      const w=x.word; const d=distractors(w,P,3,r=>r[2]).filter(r=>!x.hz.includes(r[2]));
+      if(d.length<3) return;
+      secs.read.push({type:"cloze",lv:l,w:w,prompt:`<div class="q-txt hz" style="font-size:24px">${esc(x.hz.replace(w[2],"＿＿"))}</div><div class="muted" style="text-align:center">${esc(x.mn)}</div>`,opts:shuffle([w].concat(d)).map(r=>({id:r[0],label:esc(r[2]),hz:true}))}); });
+    // 2б. Унших: дүрмийн хоосон зай
+    const gl=[]; (GR[l]||[]).forEach((g,gi)=>g.q.forEach((q,k)=>gl.push({gi,k,q,key:"g:"+l+":"+gi+":"+k})));
+    pickFresh(gl,C.gram,seen,x=>x.key).forEach(x=>{ used.push(x.key);
+      const id=-(+l*100000+x.gi*100+x.k+1); const q=x.q;
+      secs.read.push({type:"gram",lv:l,w:[id,"g",q[1][q[2]],"","",q[3],l],prompt:`<div class="q-txt hz" style="font-size:24px">${esc(q[0])}</div>`,opts:shuffle(q[1].map((t,m)=>({id:m===q[2]?id:id-(m+1)*10000000,label:esc(t)})))}); });
+    // 3. Бичих: үгсийг зөв дарааллаар цувуулах
+    ordPick.forEach(x=>{
+      const right=x.sg.join(""); const set=new Set([right]); let tries=0;
+      while(set.size<4&&tries++<60){ set.add(shuffle(x.sg).join("")); }
+      if(set.size<4) return;
+      const id=-(Math.floor(Math.random()*1e8)+1);
+      const opts=[...set].map((t,j)=>({id:t===right?id:id-(j+1)*1000000000,label:esc(t),hz:true}));
+      secs.write.push({type:"ord",lv:l,w:[id,"s",x.hz,x.py,"",x.mn,l],prompt:`<div class="q-txt">Үгсийг зөв өгүүлбэр болго</div><div class="hz" style="font-size:24px;text-align:center;margin:8px 0">${shuffle(x.sg).map(esc).join(" / ")}</div><div class="muted" style="text-align:center">${esc(x.mn)}</div>`,opts:shuffle(opts)}); });
+  });
+  secs.listen.forEach(q=>q.sec='l'); secs.read.forEach(q=>q.sec='r'); secs.write.forEach(q=>q.sec='w');
+  const ord=a=>a.sort((x,y)=>(+x.lv)-(+y.lv));
+  const qs=[...ord(secs.listen),...ord(secs.read),...ord(secs.write)];
+  PL._used=used;
+  $app.innerHTML=`<div class="card"><h2>🧭 Түвшин тогтоох шалгалт</h2>
+    <p>${qs.length} асуулт · ${PL.min} минут. HSK 1–4 түвшнээс тэнцүү хэмжээгээр асууна. Бүтэц, оноо нь албан ёсны HSK-тэй адил:</p>
+    <table class="tbl"><tr><td>1. 听力 Сонсох<br><span class="muted">өгүүлбэр сонсоод утгыг сонгох, үнэн/худал</span></td><td>${secs.listen.length}</td></tr>
+    <tr><td>2. 阅读 Унших<br><span class="muted">өгүүлбэрт үг нөхөх, дүрмийн хоосон зай</span></td><td>${secs.read.length}</td></tr>
+    <tr><td>3. 书写 Бичих (HSK 3–4)<br><span class="muted">үгийг зөв дарааллаар цувуулах</span></td><td>${secs.write.length}</td></tr></table>
+    <p class="muted">Шалгалтын үед хариулт зөв/буруу эсэхийг шууд харуулахгүй. Асуулт бүрийг санамсаргүй сонгоно, өмнө гарсныг аль болох дахин оруулахгүй. <br><b>Оноо:</b> хэсэг бүр 100 оноо. HSK 1–2 нийт 200, HSK 3–4 нийт 300. Түвшин бүрт албан ёсны дагуу 60%-иас дээш (120 / 180) авбал тухайн түвшинг давсан гэж үзнэ.</p>
+    <div class="note">ℹ️ Албан ёсны шалгалтын цаас биш, түвшин тодорхойлох бэлтгэл шалгалт.</div>
+    <button class="btn gold" id="s">Эхлэх</button> <button class="btn sec" style="margin-top:8px" id="c">Болих</button></div>`;
+  document.getElementById("c").onclick=()=>go("map");
+  const tot={},ok={}; PL.lv.forEach(l=>{tot[l]={l:0,r:0,w:0};ok[l]={l:0,r:0,w:0};}); qs.forEach(q=>tot[q.lv][q.sec]++);
+  document.getElementById("s").onclick=()=>{
+    S.pt.g.push(...used); S.pt.g=S.pt.g.slice(-600); save();
+    runQuiz({title:"Түвшин тогтоох",qs,minutes:PL.min,instant:false,
+    onAnswer:(q,good)=>{ if(good) ok[q.lv][q.sec]++; },
+    onDone:res=>{
+      const acc={}, sc={}; let lvl=0, stop=false;
+      PL.lv.forEach(l=>{ const mx=PL.cfg[l].max; const sec=k=>tot[l][k]?Math.round(ok[l][k]/tot[l][k]*100):0;
+        sc[l]={l:sec("l"),r:sec("r"),w:mx===300?sec("w"):null}; sc[l].t=sc[l].l+sc[l].r+(sc[l].w||0); sc[l].mx=mx; acc[l]=sc[l].t/mx;
+        if(!stop&&acc[l]>=PASS) lvl=+l; else stop=true; });
+      for(let l=1;l<=lvl;l++){ const k=String(l); S.exam[k]=Math.max(S.exam[k]||0,Math.max(acc[k],PASS)); }
+      S.placed=Math.max(S.placed||0,lvl); S.placedTried=true;
+      addXp(String(Math.max(1,lvl)),res.pts+100); save();
+      const nx=LEVELS[lvl]; const cur=S.placed;
+      let h=`<div class="card"><div style="font-size:54px;text-align:center">🧭</div><div class="big-num">${lvl?"HSK "+lvl:"HSK 1-ээс эхэл"}</div>
+        <p style="text-align:center"><b>${lvl?`Таны түвшин: HSK ${lvl}`:"Эхлэх түвшин: HSK 1"}</b><br><span class="muted">${res.right}/${qs.length} зөв · ${Math.floor(res.secs/60)} мин ${res.secs%60} сек</span></p>
+        <table class="tbl"><tr><td></td><td>听力</td><td>阅读</td><td>书写</td><td><b>Нийт</b></td><td></td></tr>${PL.lv.map(l=>`<tr><td>HSK ${l}</td><td>${sc[l].l}</td><td>${sc[l].r}</td><td>${sc[l].w==null?"–":sc[l].w}</td><td><b>${sc[l].t}/${sc[l].mx}</b></td><td>${acc[l]>=PASS?"✅":"❌"}</td></tr>`).join("")}</table><p class="muted" style="text-align:center">Хэсэг бүр 100 оноо · давах оноо: HSK 1–2 → 120/200, HSK 3–4 → 180/300</p>
+        <p style="text-align:center">${lvl?`🔓 HSK 1–${lvl}-ийн бүх үе шат нээгдэж, HSK ${nx?LV_LABEL[nx]:""} түвшин нээгдлээ.`:"HSK 1 нээлттэй. Эхнээс нь эхэлцгээе!"}</p>
+        ${cur>lvl?`<p class="muted" style="text-align:center">Өмнөх шалгалтаар HSK ${cur} нээгдсэн тул түвшин буураагүй.</p>`:""}</div>`;
+      if(res.wrong.length) h+=`<div class="card"><div class="muted">Алдсан асуулт (${res.wrong.length}) — зөв хариулт:</div><table class="tbl">${res.wrong.slice(0,60).map(w=>`<tr><td class="hz">${esc(w[2])}</td><td>${esc(w[3])}</td><td>${esc(w[5])}</td></tr>`).join("")}</table></div>`;
+      h+=`<div class="row"><button class="btn sec grow" id="again">↻ Дахин өгөх</button><button class="btn grow" id="b">Түвшин рүү</button></div>`;
+      $app.innerHTML=h; document.getElementById("b").onclick=()=>go("map"); document.getElementById("again").onclick=()=>startPlacement();
+    }});
+  };
 }
 
 /* ---------- Үгсийн жагсаалт ---------- */
