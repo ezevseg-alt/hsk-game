@@ -162,6 +162,32 @@ function say(txt){
 }
 const hasZhVoice=()=>!!voice;
 
+/* ---------- Ярианы таних (🎤) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const canMic=()=>!!SR && (location.protocol==="https:"||location.hostname==="localhost") && window.top===window.self;
+const normZh=s=>String(s).replace(/[\s，。！？、,.!?；;：:“”"'（）()\-~…]/g,"");
+function listen(target,cb){
+  if(!canMic()){ cb({err:"unsupported"}); return; }
+  let done=false; const rec=new SR(); rec.lang="zh-CN"; rec.interimResults=false; rec.maxAlternatives=5; rec.continuous=false;
+  const finish=r=>{ if(done) return; done=true; try{rec.stop();}catch(e){} cb(r); };
+  rec.onresult=e=>{ const alts=[]; for(let i=0;i<e.results[0].length;i++) alts.push(e.results[0][i].transcript); const t=normZh(target); finish({ok:alts.some(a=>normZh(a).includes(t)),heard:alts[0]||""}); };
+  rec.onerror=e=>finish({err:e.error||"error"});
+  rec.onnomatch=()=>finish({ok:false,heard:""});
+  rec.onend=()=>finish({err:"nospeech"});
+  try{ rec.start(); }catch(e){ finish({err:"error"}); }
+}
+function micMsg(r){
+  if(r.err==="not-allowed"||r.err==="service-not-allowed") return "Микрофоны зөвшөөрөл өгнө үү (хаягийн мөрний 🔒 дарж «Микрофон: Зөвшөөрөх» сонгоно).";
+  if(r.err==="unsupported") return "Энэ хөтөч дуу таних боломжгүй. Chrome эсвэл Safari ашиглана уу.";
+  if(r.err==="nospeech"||r.err==="no-speech") return "Дуу сонсогдсонгүй. Дахин оролдоно уу.";
+  return r.err?("Алдаа: "+r.err):"";
+}
+function micResultHTML(r,target){
+  if(r.err) return `<span style="color:#b45309">${esc(micMsg(r))}</span>`;
+  if(r.ok) return `<span style="color:#15803d"><b>✅ Зөв!</b> Сонссон: <span class="hz">${esc(r.heard)}</span></span>`;
+  return `<span style="color:#b91c1c"><b>❌ Дахин оролдоно уу.</b> Сонссон: <span class="hz">${esc(r.heard||"—")}</span> · Зөв: <span class="hz">${esc(target)}</span></span>`;
+}
+
 /* ---------- Чиглүүлэлт ---------- */
 let tab="map";
 document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;go(b.dataset.t);});
@@ -290,10 +316,11 @@ function startStage(lv,i){
     $app.innerHTML=`<div class="hud"><span>HSK ${LV_LABEL[lv]} · Үе шат ${i+1}</span><span>${k+1}/${ws.length}</span></div>
       <div class="bar" style="margin-bottom:8px"><i style="width:${k/ws.length*100}%"></i></div>
       <div class="card flash" id="fc"><div class="hz">${esc(w[2])}</div>${S.pinyin?`<div class="py">${esc(w[3])}</div>`:`<div class="py" id="pyh" style="visibility:hidden">${esc(w[3])}</div>`}<div class="mn" id="mnb">${esc(w[5])}</div><div class="pos">${esc(w[4])}</div>
-      <div style="margin-top:10px"><button class="audio" id="snd">🔊</button></div></div>
+      <div style="margin-top:10px"><button class="audio" id="snd">🔊</button>${canMic()?'<button class="audio" id="mic" style="margin-left:10px" title="Дуудаж үзэх">🎤</button><div id="micr" style="margin-top:8px;min-height:22px;font-size:14px"></div>':""}</div></div>
       <div class="row"><button class="btn sec grow" id="pv" ${k?"":"disabled"}>←</button><button class="btn grow" id="nx">${k<ws.length-1?"Дараагийн →":"Шалгалт эхлэх ▶"}</button></div>
       <p class="muted" style="text-align:center;margin-top:10px">🔊 дарж сонсоорой${hasZhVoice()?"":" (хөтөч дээрх хятад дуу хоолой олдсонгүй бол дуугарахгүй байж болно)"}</p>`;
     document.getElementById("snd").onclick=()=>say(w[2]);
+    const mb=document.getElementById("mic"); if(mb) mb.onclick=()=>{ const o=document.getElementById("micr"); o.textContent="🎙️ Сонсож байна… хэлнэ үү"; mb.disabled=true; listen(w[2],r=>{ mb.disabled=false; o.innerHTML=micResultHTML(r,w[2]); if(r.ok){ S.spk=S.spk||{}; if(!S.spk[w[0]]){ S.spk[w[0]]=1; addXp(w[1],2); paintTop(); } } }); };
     document.getElementById("pv").onclick=()=>{if(k>0){k--;learn();}};
     document.getElementById("nx").onclick=()=>{ if(k<ws.length-1){k++;learn();} else quiz(); };
     setTimeout(()=>say(w[2]),200);
@@ -330,12 +357,36 @@ function stageResult(lv,i,res,st,gain){
 }
 
 /* ---------- Давтлага ---------- */
+function speakDrill(){
+  const ws=pick(Object.keys(S.srs).map(Number).filter(n=>byN[n]&&byN[n][5]).map(n=>byN[n]),10); let k=0, ok=0, pts=0;
+  const show=()=>{
+    const w=ws[k]; let got=false;
+    $app.innerHTML=`<div class="hud"><span>🎤 Дуудлага</span><span>${k+1}/${ws.length}</span></div><div class="bar" style="margin-bottom:8px"><i style="width:${k/ws.length*100}%"></i></div>
+      <div class="card flash"><div class="hz">${esc(w[2])}</div><div class="py">${esc(w[3])}</div><div class="mn">${esc(w[5])}</div>
+      <div style="margin-top:10px"><button class="audio" id="snd">🔊</button><button class="audio" id="mic" style="margin-left:10px">🎤</button></div><div id="micr" style="margin-top:8px;min-height:22px;font-size:14px"></div></div>
+      <div class="row"><button class="btn sec grow" id="skip">Алгасах</button><button class="btn grow" id="nx" disabled>Дараагийн →</button></div>`;
+    const next=()=>{ if(++k<ws.length) show(); else fin(); };
+    document.getElementById("snd").onclick=()=>say(w[2]);
+    document.getElementById("skip").onclick=next; document.getElementById("nx").onclick=next;
+    const mb=document.getElementById("mic");
+    mb.onclick=()=>{ const o=document.getElementById("micr"); o.textContent="🎙️ Сонсож байна… хэлнэ үү"; mb.disabled=true; listen(w[2],r=>{ mb.disabled=false; o.innerHTML=micResultHTML(r,w[2]); if(r.ok){ document.getElementById("nx").disabled=false; mb.disabled=true; if(!got){ got=true; ok++; pts+=3; } } }); };
+    setTimeout(()=>say(w[2]),200);
+  };
+  const fin=()=>{ if(pts){ addXp(ws[0][1],pts); paintTop(); }
+    $app.innerHTML=`<div class="card"><div class="big-num">${ok}/${ws.length}</div><p style="text-align:center"><b>+${pts} оноо</b></p></div><button class="btn" id="o">Дууслаа</button>`;
+    document.getElementById("o").onclick=()=>go("review"); };
+  show();
+}
+
 function vReview(){
   const due=dueWords(); const learned=Object.keys(S.srs).length;
   let h=`<h2>🔁 Давтлага</h2><div class="card"><div class="big-num">${due.length}</div><div class="muted" style="text-align:center">давтах үг (нийт сурсан ${learned})</div>
     <p class="muted">Алдсан үг эхний хайрцаганд буцаж орно. Зөв хариулах тусам дараагийн давтлага холдоно (1 → 3 → 7 → 16 → 35 хоног).</p>
     <button class="btn" id="go" ${due.length?"":"disabled"}>▶ Давтаж эхлэх</button></div>`;
+  h+=`<div class="card"><b>🎤 Дуудлагын дасгал</b><p class="muted">Сурсан үгээ дуугаар хэлж шалгана. Зөв хэлсэн бүрт +3 оноо.${canMic()?"":" (Энэ хөтөч/орчинд микрофон ажиллахгүй. Vercel дээрх хаягаар Chrome эсвэл Safari-аар нээнэ үү.)"}</p><button class="btn" id="spk" ${canMic()&&learned?"":"disabled"}>🎤 Дуудлага эхлэх</button></div>`;
   $app.innerHTML=h;
+  const sb=document.getElementById("spk");
+  if(sb && canMic() && learned) sb.onclick=()=>speakDrill();
   const b=document.getElementById("go");
   if(due.length) b.onclick=()=>{
     const ws=pick(due.map(n=>byN[n]),15); const P=W.filter(r=>r[5]);
