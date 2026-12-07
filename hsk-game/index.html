@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HSK Тоглоом">
+<meta name="theme-color" content="#1d3b2f">
+<title>HSK Тоглоом — HSK 1–9 бэлтгэл</title>
+<style>
+:root{
+  --bg:#f6f3ec; --card:#ffffff; --ink:#1c2420; --muted:#6a746e; --line:#e3ded2;
+  --green:#1f6b4a; --green-d:#174f37; --gold:#d9a21b; --red:#c0392b; --blue:#2b6cb0;
+  --ok:#2e8b57; --bad:#c0392b; --shadow:0 2px 10px rgba(20,30,25,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans","PingFang SC","Microsoft YaHei",Roboto,sans-serif;line-height:1.45}
+body{min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:#1d3b2f;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:17px;margin:0;font-weight:700;flex:1}
+.chip{background:rgba(255,255,255,.14);padding:4px 10px;border-radius:99px;font-size:13px;white-space:nowrap}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+.nav button{background:none;border:0;color:var(--muted);padding:6px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:48px}
+.nav button .ic{font-size:20px}
+.nav button.on{color:var(--green);font-weight:700}
+h2{font-size:20px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.muted{color:var(--muted);font-size:13px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:16px;width:100%}
+.btn:active{background:var(--green-d)}
+.btn.sec{background:#fff;color:var(--green);border:2px solid var(--green)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn[disabled]{background:#c9cfcb;color:#fff;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+.bar{height:10px;background:#e8e3d6;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2e8b57,#d9a21b);width:0}
+.lvl{display:flex;gap:12px;align-items:center}
+.lvl .big{width:54px;height:54px;border-radius:14px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.lvl.locked .big{background:#b9bfb9}
+.lvl h3{margin:0;font-size:16px}
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.stg{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;text-align:center;font-weight:700;font-size:15px}
+.stg small{display:block;font-weight:400;font-size:12px;color:var(--gold);letter-spacing:1px;min-height:16px}
+.stg.done{border-color:var(--gold)}
+.stg.cur{border-color:var(--green);background:#eaf5ef}
+.stg.lock{opacity:.4}
+.hz{font-family:"Noto Serif SC","Songti SC","STSong","SimSun","PingFang SC",serif;font-weight:700}
+.flash{text-align:center;padding:26px 14px;min-height:260px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.flash .hz{font-size:64px;line-height:1.1;word-break:keep-all}
+.flash .py{font-size:22px;color:var(--green)}
+.flash .mn{font-size:20px;margin-top:6px}
+.flash .pos{font-size:13px;color:var(--muted)}
+.q-hz{font-size:54px;text-align:center;margin:10px 0 4px}
+.q-txt{font-size:20px;text-align:center;margin:12px 0 8px;font-weight:600}
+.opts{display:grid;gap:10px;margin-top:10px}
+.opt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px 12px;font-size:18px;text-align:left}
+.opt.hzopt{font-size:30px;text-align:center}
+.opt.ok{border-color:var(--ok);background:#e5f5ec}
+.opt.bad{border-color:var(--bad);background:#fbeae8}
+.opt{color:var(--ink)}
+.opt[disabled]{cursor:default;color:var(--ink);opacity:1}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
+.big-num{font-size:44px;font-weight:800;text-align:center;margin:6px 0}
+.stars{font-size:40px;text-align:center;color:var(--gold);letter-spacing:6px}
+.pill{display:inline-block;background:#eef2ef;border-radius:99px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.note{background:#fff8e1;border:1px solid #f0dd9b;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px;font:12px/1.3 monospace}
+.audio{background:#eaf5ef;border:0;border-radius:99px;width:46px;height:46px;font-size:22px;margin:0 auto}
+.timer{font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .hz{font-size:20px;white-space:nowrap}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px}
+.wbands{display:flex;gap:8px;flex-wrap:wrap}
+.wb{background:#fff;border:2px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:700}
+.wb small{font-weight:400;color:var(--muted)}
+.wb.on{border-color:var(--green);background:#eaf5ef;color:var(--green)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}
+.wch{background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px 0;text-align:center}
+.wch .hz{font-size:28px;display:block}
+.wch small{display:block;font-size:11px;color:var(--gold);min-height:14px}
+.gl{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.gimg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
+a{color:var(--green)}
+@media (min-width:700px){.stages{grid-template-columns:repeat(10,1fr)}}
+</style>
+</head>
+<body>
+<div class="top"><h1>🀄 HSK Тоглоом</h1><span class="chip" id="xpChip">⭐ 0</span><span class="chip" id="streakChip">🔥 0</span></div>
+<div class="wrap" id="app"></div>
+<div class="nav" id="nav">
+  <button data-t="map" class="on"><span class="ic">🗺️</span>Түвшин</button>
+  <button data-t="review"><span class="ic">🔁</span>Давтлага</button>
+  <button data-t="gram"><span class="ic">📐</span>Дүрэм</button>
+  <button data-t="write"><span class="ic">✍️</span>Бичих</button>
+  <button data-t="words"><span class="ic">📖</span>Үгс</button>
+  <button data-t="me"><span class="ic">🏆</span>Миний явц</button>
+</div>
+
+<script>
+/* ===== DATA (албан ёсны HSK шалгалтын тойм, 2025-11 нийтэлсэн, 2026-07 хэрэгжинэ) =====
+   W: [serial, levelKey, hanzi, pinyin, pos, mongolian]  levelKey: 1..6, "7-9" */
+let W = [];
+</script>
+<script>
+"use strict";
+/* ---------- Түвшний тохиргоо ---------- */
+const LEVELS = ["1","2","3","4","5","6","7-9"];
+const LV_LABEL = {"1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7-9":"7–9"};
+const LV_CUM   = {"1":300,"2":500,"3":1000,"4":2000,"5":3600,"6":5400,"7-9":11000};
+/* албан ёсны жишиг: HSK1 40 асуулт/32 мин, HSK2 60/52, HSK3 70/73 ... (hskmock.com-оор харсан) */
+const EXAM = {"1":{q:40,min:32},"2":{q:60,min:52},"3":{q:70,min:73},"4":{q:70,min:75},"5":{q:72,min:100},"6":{q:82,min:115},"7-9":{q:98,min:230}};
+const STAGE_SIZE = 10;
+const PASS = 0.6;
+
+const byLevel = {}; LEVELS.forEach(l=>byLevel[l]=[]);
+const byN = {};
+function indexData(){ W.forEach(r=>{ if(byLevel[r[1]]) byLevel[r[1]].push(r); byN[r[0]]=r; }); }
+const hasMn = lv => byLevel[lv].length>0 && byLevel[lv].every(r=>r[5]);   // бүх үг монгол орчуулгатай юу
+
+/* ---------- Хадгалалт ---------- */
+const KEY="hsk_game_v1";
+let S = load();
+function fresh(){ return {gram:{},write:{},xp:0, lvXp:{}, stars:{}, srs:{}, exam:{}, days:[], pinyin:true, sound:true, created:Date.now()}; }
+function load(){ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.stars) return Object.assign(fresh(),o);}catch(e){} return fresh(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} paintTop(); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function touchDay(){ const t=today(); if(!S.days.includes(t)){ S.days.push(t); if(S.days.length>400) S.days.shift(); } }
+function streak(){
+  let n=0; const d=new Date();
+  for(;;){ const k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    if(S.days.includes(k)){ n++; d.setDate(d.getDate()-1); } else if(n===0 && k===today()){ d.setDate(d.getDate()-1); } else break; }
+  return n;
+}
+function addXp(lv,n){ S.xp+=n; S.lvXp[lv]=(S.lvXp[lv]||0)+n; touchDay(); save(); }
+function msg(s){ const d=document.createElement("div"); d.className="note"; d.textContent=s; $app.prepend(d); setTimeout(()=>d.remove(),4000); }
+function paintTop(){ document.getElementById("xpChip").textContent="⭐ "+S.xp; document.getElementById("streakChip").textContent="🔥 "+streak(); }
+
+/* ---------- Туслах ---------- */
+const $app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const stageCount=lv=>Math.ceil(byLevel[lv].length/STAGE_SIZE);
+const stageWords=(lv,i)=>byLevel[lv].slice(i*STAGE_SIZE,(i+1)*STAGE_SIZE);
+const stKey=(lv,i)=>lv+":"+i;
+const stageDone=lv=>{let c=0;for(let i=0;i<stageCount(lv);i++) if((S.stars[stKey(lv,i)]||0)>0) c++;return c;};
+const lvUnlocked=lv=>{const i=LEVELS.indexOf(lv); if(i===0) return true; const p=LEVELS[i-1]; return (S.exam[p]||0)>=PASS;};
+const examNeedXp=lv=>byLevel[lv].length*4;
+const examReady=lv=>stageDone(lv)>=Math.ceil(stageCount(lv)*0.8) && (S.lvXp[lv]||0)>=examNeedXp(lv);
+
+/* ---------- Дуу (хөтчийн хятад дуу хоолой) ---------- */
+let voice=null;
+function pickVoice(){ if(!("speechSynthesis" in window)) return; const vs=speechSynthesis.getVoices(); voice=vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null; }
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function say(txt){
+  if(!S.sound||!("speechSynthesis" in window)) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang="zh-CN"; if(voice) u.voice=voice; u.rate=0.8; speechSynthesis.speak(u);}catch(e){}
+}
+const hasZhVoice=()=>!!voice;
+
+/* ---------- Чиглүүлэлт ---------- */
+let tab="map";
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;go(b.dataset.t);});
+function go(t,arg){
+  tab=t; document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===(t==="lvl"?"map":t==="wp"?"write":t==="gl"?"gram":t)));
+  if(P&&t!=="wp"){ P.sid=++SID; P.anim=false; }
+  window.scrollTo(0,0);
+  if(t==="map") vMap(); else if(t==="lvl") vLevel(arg); else if(t==="review") vReview(); else if(t==="words") vWords(arg); else if(t==="write") vWrite(); else if(t==="gram") vGrammar(); else if(t==="gl") vGLesson(arg); else if(t==="wp") vPractice(arg); else if(t==="me") vMe();
+}
+
+/* ---------- Түвшний газрын зураг ---------- */
+function vMap(){
+  let h=`<div class="note">📌 Зорилго: түвшин бүрийг <b>үе шат</b> (10 үг) бүрээр давж, оноо цуглуулна. Оноо болон үе шатын 80% хүрмэгц <b>түвшний шалгалт</b> нээгдэнэ. Шалгалтад 60%-иас дээш авбал дараагийн түвшин нээгдэнэ.</div>`;
+  LEVELS.forEach(lv=>{
+    const n=byLevel[lv].length, done=stageDone(lv), tot=stageCount(lv), ok=lvUnlocked(lv), tr=hasMn(lv);
+    const pct=tot?Math.round(done/tot*100):0;
+    const ex=S.exam[lv];
+    h+=`<div class="card lvl ${ok&&tr?"":"locked"}" data-lv="${lv}" style="cursor:pointer">
+      <div class="big">${LV_LABEL[lv]}</div>
+      <div class="grow">
+        <h3>HSK ${LV_LABEL[lv]} <span class="pill">${n} үг</span> ${ex!=null?`<span class="pill">🎓 ${Math.round(ex*100)}%</span>`:""}</h3>
+        <div class="bar" style="margin:6px 0"><i style="width:${pct}%"></i></div>
+        <div class="muted">${!tr?"🔒 Монгол орчуулга нэмэгдэж байна (удахгүй)":!ok?"🔒 Өмнөх түвшний шалгалтыг давна уу":`Үе шат ${done}/${tot} · Оноо ${(S.lvXp[lv]||0)}/${examNeedXp(lv)}`}</div>
+      </div></div>`;
+  });
+  $app.innerHTML=h;
+  $app.querySelectorAll("[data-lv]").forEach(c=>c.onclick=()=>go("lvl",c.dataset.lv));
+}
+
+/* ---------- Түвшин дотор ---------- */
+function vLevel(lv){
+  const tot=stageCount(lv), n=byLevel[lv].length, tr=hasMn(lv), ok=lvUnlocked(lv);
+  if(!tr){ $app.innerHTML=`<div class="card"><h2>HSK ${LV_LABEL[lv]}</h2><p>Энэ түвшний ${n} үгийн монгол орчуулгыг хийж байна. Албан ёсны тойм дахь үгс, пиньинь, үгийн ангилал аппад орсон, харин орчуулга дараагийн шатанд нэмэгдэнэ.</p><button class="btn sec" id="b">← Буцах</button></div>`; document.getElementById("b").onclick=()=>go("map"); return; }
+  if(!ok){ $app.innerHTML=`<div class="card"><h2>HSK ${LV_LABEL[lv]}</h2><p>🔒 Өмнөх түвшний шалгалтыг 60%-иас дээш оноотой давсны дараа нээгдэнэ.</p><button class="btn sec" id="b">← Буцах</button></div>`; document.getElementById("b").onclick=()=>go("map"); return; }
+  let cur=-1; for(let i=0;i<tot;i++){ if(!(S.stars[stKey(lv,i)]>0)){cur=i;break;} }
+  let h=`<div class="row" style="margin-bottom:6px"><button class="btn sec" style="width:auto;padding:8px 12px" id="back">←</button><h2 style="margin:0">HSK ${LV_LABEL[lv]}</h2></div>`;
+  const rd=examReady(lv), best=S.exam[lv];
+  h+=`<div class="card"><div class="muted">Шалгалт: ${EXAM[lv].q} асуулт · ${EXAM[lv].min} минут · давах оноо 60%${best!=null?` · Хамгийн сайн: <b>${Math.round(best*100)}%</b>`:""}</div>
+      <div class="muted" style="margin:6px 0">Нээгдэх нөхцөл: үе шатын 80% (${stageDone(lv)}/${tot}, хэрэгтэй ${Math.ceil(tot*.8)}) ба оноо ${(S.lvXp[lv]||0)}/${examNeedXp(lv)}</div>
+      <button class="btn gold" id="exam" ${rd?"":"disabled"}>🎓 HSK ${LV_LABEL[lv]} шалгалт өгөх</button></div>`;
+  h+=`<div class="card"><div class="stages">`;
+  for(let i=0;i<tot;i++){
+    const s=S.stars[stKey(lv,i)]||0; const prevOk = i===0 || (S.stars[stKey(lv,i-1)]>0);
+    const cls=s>0?"done":(i===cur?"cur":(prevOk?"":"lock"));
+    h+=`<button class="stg ${cls}" data-i="${i}" ${prevOk?"":"disabled"}>${i+1}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`;
+  }
+  h+=`</div><div class="muted" style="margin-top:8px">Үе шат бүр 10 үгтэй. Давсан үе шатыг дахин тоглож од нэмж болно.</div></div>`;
+  $app.innerHTML=h;
+  document.getElementById("back").onclick=()=>go("map");
+  document.getElementById("exam").onclick=()=>startExam(lv);
+  $app.querySelectorAll(".stg").forEach(b=>b.onclick=()=>startStage(lv,+b.dataset.i));
+}
+
+/* ---------- Асуулт үүсгэх ---------- */
+function pool(lv){ // тухайн ба өмнөх түвшний үгс (орчуулгатай)
+  const out=[]; for(const l of LEVELS){ out.push(...byLevel[l].filter(r=>r[5])); if(l===lv) break; } return out;
+}
+function distractors(word,poolArr,n,key){
+  const same=poolArr.filter(r=>r[0]!==word[0] && r[5]!==word[5]);
+  const samePos=shuffle(same.filter(r=>r[4]===word[4]));
+  const rest=shuffle(same);
+  const out=[]; const seen=new Set([key(word)]);
+  for(const r of samePos.concat(rest)){ const k=key(r); if(seen.has(k)) continue; seen.add(k); out.push(r); if(out.length>=n) break; }
+  return out;
+}
+function mkQ(word,poolArr,type){
+  if(type==="hz2mn"){ const d=distractors(word,poolArr,3,r=>r[5]); return {type,w:word,prompt:`<div class="q-hz hz">${esc(word[2])}</div>${S.pinyin?`<div class="muted" style="text-align:center">${esc(word[3])}</div>`:""}<div class="q-txt">Монгол утга нь аль вэ?</div>`,opts:shuffle([word].concat(d)).map(r=>({id:r[0],label:esc(r[5])})),say:word[2]}; }
+  if(type==="mn2hz"){ const d=distractors(word,poolArr,3,r=>r[2]); return {type,w:word,prompt:`<div class="q-txt">«${esc(word[5])}»</div><div class="muted" style="text-align:center">Аль нь зөв хятад үг вэ?</div>`,opts:shuffle([word].concat(d)).map(r=>({id:r[0],label:esc(r[2]),hz:true})),say:null}; }
+  if(type==="listen"){ const d=distractors(word,poolArr,3,r=>r[2]); return {type,w:word,prompt:`<div style="text-align:center;margin:14px 0"><button class="audio" data-say="${esc(word[2])}">🔊</button></div><div class="q-txt">Сонссон үгээ сонго</div>`,opts:shuffle([word].concat(d)).map(r=>({id:r[0],label:esc(r[2]),hz:true})),say:word[2],autosay:true}; }
+  if(type==="py2hz"){ const d=distractors(word,poolArr,3,r=>r[2]); return {type,w:word,prompt:`<div class="q-txt" style="color:var(--green)">${esc(word[3])}</div><div class="muted" style="text-align:center">Пиньиньд тохирох иероглиф аль вэ?</div>`,opts:shuffle([word].concat(d)).map(r=>({id:r[0],label:esc(r[2]),hz:true})),say:null}; }
+}
+const TYPES=["hz2mn","mn2hz","listen","py2hz"];
+
+/* ---------- Тоглоомын хөдөлгүүр: асуултын цуврал ---------- */
+let G=null;
+function runQuiz(cfg){ // cfg: {title, qs, onDone(result), timed, backFn}
+  G={cfg,i:0,right:0,streak:0,pts:0,wrong:[],t0:Date.now()};
+  if(cfg.minutes){ G.deadline=Date.now()+cfg.minutes*60000; G.timer=setInterval(tick,1000); }
+  qView();
+}
+function tick(){ if(!G||!G.deadline) return; const left=Math.max(0,G.deadline-Date.now()); const el=document.getElementById("tm"); if(el){const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);el.textContent=m+":"+String(s).padStart(2,"0");} if(left<=0){ finishQuiz(); } }
+function qView(){
+  const q=G.cfg.qs[G.i]; if(!q){ finishQuiz(); return; }
+  let h=`<div class="hud"><span>${esc(G.cfg.title)}</span>${G.deadline?`<span class="timer">⏱ <span id="tm"></span></span>`:""}<span>${G.i+1}/${G.cfg.qs.length}</span></div>
+    <div class="bar" style="margin-bottom:8px"><i style="width:${G.i/G.cfg.qs.length*100}%"></i></div>
+    <div class="card">${q.prompt}<div class="opts">${q.opts.map((o,k)=>`<button class="opt ${o.hz?"hz hzopt":""}" data-k="${k}">${o.label}</button>`).join("")}</div></div>
+    <div id="fb"></div>`;
+  $app.innerHTML=h; tick();
+  $app.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));
+  if(q.autosay) setTimeout(()=>say(q.say),250);
+  $app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+}
+function answer(k){
+  const q=G.cfg.qs[G.i]; const opt=q.opts[k]; const good=opt.id===q.w[0];
+  const btns=[...$app.querySelectorAll(".opt")]; btns.forEach(b=>b.disabled=true);
+  btns[k].classList.add(good?"ok":"bad");
+  if(!good){ const gi=q.opts.findIndex(o=>o.id===q.w[0]); btns[gi].classList.add("ok"); G.streak=0; G.wrong.push(q.w); srsMark(q.w[0],false); }
+  else { G.right++; G.streak++; const gain=10+Math.min(10,(G.streak-1)*2); G.pts+=gain; srsMark(q.w[0],true); }
+  if(q.say && (q.type==="hz2mn")) say(q.say);
+  const w=q.w;
+  const fb=document.getElementById("fb");
+  if(G.cfg.instant!==false){
+    fb.innerHTML=`<div class="card" style="border-color:${good?"var(--ok)":"var(--bad)"}"><b>${good?"✅ Зөв! +"+(10+Math.min(10,(G.streak-1)*2)):"❌ Буруу"}</b><div class="hz" style="font-size:26px;margin-top:4px">${esc(w[2])} <span style="font-size:16px;color:var(--green);font-weight:400">${esc(w[3])}</span></div><div>${esc(w[5])}</div></div><button class="btn" id="nx">Үргэлжлүүлэх →</button>`;
+    document.getElementById("nx").onclick=()=>{G.i++;qView();};
+    fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+  } else { setTimeout(()=>{G.i++;qView();},350); }
+}
+function finishQuiz(){
+  if(G.timer) clearInterval(G.timer);
+  const g=G; G=null; g.cfg.onDone({right:g.right,total:g.cfg.qs.length,pts:g.pts,wrong:g.wrong,secs:Math.round((Date.now()-g.t0)/1000)});
+}
+
+/* ---------- Давтан сурах систем (Лейтнер) ---------- */
+const BOX_DAYS=[0,1,3,7,16,35];
+function srsMark(n,ok){
+  if(n<0) return;
+  const r=S.srs[n]||{b:0,d:0}; r.b = ok? Math.min(5,r.b+1) : 0; r.d=Date.now()+BOX_DAYS[r.b]*86400000; S.srs[n]=r; save();
+}
+function dueWords(){ const now=Date.now(); return Object.keys(S.srs).map(Number).filter(n=>S.srs[n].d<=now && byN[n] && byN[n][5]); }
+
+/* ---------- Үе шат: сурах + шалгах ---------- */
+function startStage(lv,i){
+  const ws=stageWords(lv,i); let k=0;
+  const learn=()=>{
+    const w=ws[k]; let flipped=false;
+    $app.innerHTML=`<div class="hud"><span>HSK ${LV_LABEL[lv]} · Үе шат ${i+1}</span><span>${k+1}/${ws.length}</span></div>
+      <div class="bar" style="margin-bottom:8px"><i style="width:${k/ws.length*100}%"></i></div>
+      <div class="card flash" id="fc"><div class="hz">${esc(w[2])}</div>${S.pinyin?`<div class="py">${esc(w[3])}</div>`:`<div class="py" id="pyh" style="visibility:hidden">${esc(w[3])}</div>`}<div class="mn" id="mnb">${esc(w[5])}</div><div class="pos">${esc(w[4])}</div>
+      <div style="margin-top:10px"><button class="audio" id="snd">🔊</button></div></div>
+      <div class="row"><button class="btn sec grow" id="pv" ${k?"":"disabled"}>←</button><button class="btn grow" id="nx">${k<ws.length-1?"Дараагийн →":"Шалгалт эхлэх ▶"}</button></div>
+      <p class="muted" style="text-align:center;margin-top:10px">🔊 дарж сонсоорой${hasZhVoice()?"":" (хөтөч дээрх хятад дуу хоолой олдсонгүй бол дуугарахгүй байж болно)"}</p>`;
+    document.getElementById("snd").onclick=()=>say(w[2]);
+    document.getElementById("pv").onclick=()=>{if(k>0){k--;learn();}};
+    document.getElementById("nx").onclick=()=>{ if(k<ws.length-1){k++;learn();} else quiz(); };
+    setTimeout(()=>say(w[2]),200);
+  };
+  const quiz=()=>{
+    const P=pool(lv); const qs=[];
+    ws.forEach((w,j)=>qs.push(mkQ(w,P,TYPES[j%4])));
+    ws.forEach((w,j)=>qs.push(mkQ(w,P,TYPES[(j+2)%4])));
+    runQuiz({title:`HSK ${LV_LABEL[lv]} · Үе шат ${i+1}`,qs:shuffle(qs).slice(0,Math.max(10,ws.length)),onDone:res=>{
+      const acc=res.right/res.total; const st=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;
+      if(st>0){ ws.forEach(w=>{ if(!S.srs[w[0]]){ S.srs[w[0]]={b:1,d:Date.now()+86400000}; } }); }
+      const gain=res.pts+(st*10); addXp(lv,gain);
+      const old=S.stars[stKey(lv,i)]||0; if(st>old) S.stars[stKey(lv,i)]=st; save();
+      stageResult(lv,i,res,st,gain);
+    }});
+  };
+  learn();
+}
+function stageResult(lv,i,res,st,gain){
+  const last=i===stageCount(lv)-1;
+  let h=`<div class="card"><div class="stars">${"★".repeat(st)}${"☆".repeat(3-st)}</div>
+    <div class="big-num">${res.right}/${res.total}</div>
+    <p style="text-align:center">${st===3?"Төгс! 🎉":st===2?"Сайн байна! 👍":st===1?"Давлаа, гэхдээ дахин давтаарай.":"Дахин оролдоорой — 50%-иас дээш авбал давна."}</p>
+    <p style="text-align:center"><b>+${gain} оноо</b></p>`;
+  if(res.wrong.length) h+=`<div class="muted">Алдсан үгс:</div><table class="tbl">${res.wrong.map(w=>`<tr><td class="hz">${esc(w[2])}</td><td>${esc(w[3])}</td><td>${esc(w[5])}</td></tr>`).join("")}</table>`;
+  h+=`</div><div class="row">`;
+  h+=`<button class="btn sec grow" id="again">↻ Дахин</button>`;
+  if(st>0 && !last) h+=`<button class="btn grow" id="next">Дараагийн үе шат →</button>`;
+  h+=`</div><button class="btn sec" style="margin-top:10px" id="lv">Түвшин рүү буцах</button>`;
+  $app.innerHTML=h;
+  document.getElementById("again").onclick=()=>startStage(lv,i);
+  const n=document.getElementById("next"); if(n) n.onclick=()=>startStage(lv,i+1);
+  document.getElementById("lv").onclick=()=>go("lvl",lv);
+}
+
+/* ---------- Давтлага ---------- */
+function vReview(){
+  const due=dueWords(); const learned=Object.keys(S.srs).length;
+  let h=`<h2>🔁 Давтлага</h2><div class="card"><div class="big-num">${due.length}</div><div class="muted" style="text-align:center">давтах үг (нийт сурсан ${learned})</div>
+    <p class="muted">Алдсан үг эхний хайрцаганд буцаж орно. Зөв хариулах тусам дараагийн давтлага холдоно (1 → 3 → 7 → 16 → 35 хоног).</p>
+    <button class="btn" id="go" ${due.length?"":"disabled"}>▶ Давтаж эхлэх</button></div>`;
+  $app.innerHTML=h;
+  const b=document.getElementById("go");
+  if(due.length) b.onclick=()=>{
+    const ws=pick(due.map(n=>byN[n]),15); const P=W.filter(r=>r[5]);
+    const qs=ws.map((w,j)=>mkQ(w,P,TYPES[(j+Math.floor(Math.random()*4))%4]));
+    runQuiz({title:"Давтлага",qs,onDone:res=>{
+      const lv=ws[0][1]; addXp(lv,res.pts);
+      $app.innerHTML=`<div class="card"><div class="big-num">${res.right}/${res.total}</div><p style="text-align:center"><b>+${res.pts} оноо</b></p></div><button class="btn" id="o">Дууслаа</button>`;
+      document.getElementById("o").onclick=()=>go("review");
+    }});
+  };
+}
+
+/* ---------- Түвшний шалгалт ---------- */
+function startExam(lv){
+  const cfg=EXAM[lv]; const P=pool(lv); const target=byLevel[lv].filter(r=>r[5]);
+  // шинэ түвшний үгийг голлож, өмнөх түвшнээс 25% нэмнэ
+  const prev=P.filter(r=>r[1]!==lv);
+  const nPrev=prev.length?Math.round(cfg.q*0.25):0;
+  const words=pick(target,cfg.q-nPrev).concat(pick(prev,nPrev));
+  const types=["hz2mn","mn2hz","listen","py2hz"];
+  const qs=words.map((w,j)=>mkQ(w,P,types[j%4]));
+  $app.innerHTML=`<div class="card"><h2>🎓 HSK ${LV_LABEL[lv]} шалгалт</h2>
+    <p>${qs.length} асуулт · ${cfg.min} минут · давах оноо ${Math.round(PASS*100)}%.</p>
+    <p class="muted">Шалгалтын үед хариулт зөв/буруу эсэхийг шууд харуулахгүй. Дуусмагц алдсан үгсийг харуулна.</p>
+    <div class="note">ℹ️ Энэ бол <b>албан ёсны шалгалтын цаас биш</b>. Асуултын тоо, хугацаа нь албан ёсны HSK-тэй ойролцоо бөгөөд агуулга нь албан ёсны тоймын үгийн сан дээр суурилсан бэлтгэл шалгалт юм.</div>
+    <button class="btn gold" id="s">Эхлэх</button> <button class="btn sec" style="margin-top:8px" id="c">Болих</button></div>`;
+  document.getElementById("c").onclick=()=>go("lvl",lv);
+  document.getElementById("s").onclick=()=>runQuiz({title:`HSK ${LV_LABEL[lv]} шалгалт`,qs,minutes:cfg.min,instant:false,onDone:res=>{
+    const total=qs.length; const sc=res.right/total; const pass=sc>=PASS;
+    const prev=S.exam[lv]; if(prev==null||sc>prev) S.exam[lv]=sc;
+    const bonus=pass?200:50; addXp(lv,bonus+res.pts); save();
+    const nx=LEVELS[LEVELS.indexOf(lv)+1];
+    let h=`<div class="card"><div style="font-size:54px;text-align:center">${pass?"🎉":"💪"}</div><div class="big-num">${Math.round(sc*100)}%</div>
+      <p style="text-align:center"><b>${pass?"Шалгалтыг давлаа!":"Давах оноо 60% — дахин оролдоорой."}</b><br><span class="muted">${res.right}/${total} зөв · ${Math.floor(res.secs/60)} мин ${res.secs%60} сек · +${bonus+res.pts} оноо</span></p>
+      ${pass&&nx?`<p style="text-align:center">🔓 HSK ${LV_LABEL[nx]} нээгдлээ${hasMn(nx)?"":" (орчуулга удахгүй нэмэгдэнэ)"}.</p>`:""}</div>`;
+    if(res.wrong.length) h+=`<div class="card"><div class="muted">Алдсан үгс (${res.wrong.length}) — давтлагад орлоо:</div><table class="tbl">${res.wrong.slice(0,60).map(w=>`<tr><td class="hz">${esc(w[2])}</td><td>${esc(w[3])}</td><td>${esc(w[5])}</td></tr>`).join("")}</table></div>`;
+    h+=`<button class="btn" id="b">Түвшин рүү буцах</button>`;
+    $app.innerHTML=h; document.getElementById("b").onclick=()=>go("map");
+  }});
+}
+
+/* ---------- Үгсийн жагсаалт ---------- */
+let wq="",wlv="1";
+function vWords(){
+  let h=`<h2>📖 Үгийн сан</h2><div class="card"><div class="row"><select id="wl" style="font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)">${LEVELS.map(l=>`<option value="${l}" ${l===wlv?"selected":""}>HSK ${LV_LABEL[l]} (${byLevel[l].length})</option>`).join("")}</select>
+    <input id="wq" placeholder="Хайх: 你好 / ni hao / утга" value="${esc(wq)}" style="flex:1;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line)"></div></div><div class="card" id="wl2"></div>`;
+  $app.innerHTML=h;
+  const paint=()=>{
+    const q=wq.trim().toLowerCase(); let arr=byLevel[wlv];
+    if(q) arr=W.filter(r=>r[2].includes(q)||r[3].toLowerCase().replace(/\s/g,"").includes(q.replace(/\s/g,""))||(r[5]||"").toLowerCase().includes(q));
+    const shown=arr.slice(0,120);
+    document.getElementById("wl2").innerHTML=`<div class="muted" style="margin-bottom:6px">${arr.length} үг${arr.length>120?" (эхний 120)":""}${!q&&!hasMn(wlv)?" · орчуулга удахгүй":""}</div><table class="tbl">${shown.map(r=>`<tr data-s="${esc(r[2])}" style="cursor:pointer"><td class="hz">${esc(r[2])}</td><td>${esc(r[3])}<div class="muted">${esc(r[4])}</div></td><td>${esc(r[5]||"—")}</td></tr>`).join("")}</table>`;
+    document.querySelectorAll("#wl2 tr").forEach(tr=>tr.onclick=()=>say(tr.dataset.s));
+  };
+  document.getElementById("wl").onchange=e=>{wlv=e.target.value;paint();};
+  document.getElementById("wq").oninput=e=>{wq=e.target.value;paint();};
+  paint();
+}
+
+/* ---------- Миний явц ---------- */
+function vMe(){
+  const learned=Object.keys(S.srs).length; const exams=LEVELS.filter(l=>S.exam[l]!=null);
+  let h=`<h2>🏆 Миний явц</h2><div class="card"><div class="row"><div class="grow" style="text-align:center"><div class="big-num">${S.xp}</div><div class="muted">нийт оноо</div></div><div class="grow" style="text-align:center"><div class="big-num">${streak()}</div><div class="muted">өдрийн цуврал</div></div><div class="grow" style="text-align:center"><div class="big-num">${learned}</div><div class="muted">сурсан үг</div></div></div></div>`;
+  h+=`<div class="card"><b>Шалгалтын дүн</b>${exams.length?`<table class="tbl">${exams.map(l=>`<tr><td>HSK ${LV_LABEL[l]}</td><td>${Math.round(S.exam[l]*100)}%</td><td>${S.exam[l]>=PASS?"✅ давсан":"❌"}</td></tr>`).join("")}</table>`:`<div class="muted">Одоогоор шалгалт өгөөгүй байна.</div>`}</div>`;
+  h+=`<div class="card"><b>Тохиргоо</b>
+    <label class="sw" style="margin-top:8px"><input type="checkbox" id="spy" ${S.pinyin?"checked":""}> Пиньинь харуулах</label>
+    <label class="sw" style="margin-top:8px"><input type="checkbox" id="ssd" ${S.sound?"checked":""}> Дуу гаргах</label>
+    ${hasZhVoice()?"":`<div class="muted" style="margin-top:6px">⚠️ Таны төхөөрөмж дээр хятад дуу хоолой олдсонгүй. iPhone: Settings → Accessibility → Spoken Content → Voices → Chinese-г татна уу.</div>`}</div>`;
+  h+=`<div class="card"><b>Явцаа нөгөө төхөөрөмж рүү шилжүүлэх</b><p class="muted">Явц таны төхөөрөмж дээр хадгалагдана (автоматаар синк хийхгүй). Утаснаас компьютер руу шилжүүлэх бол доорх кодыг хуулж, нөгөө төхөөрөмж дээр буулгаад «Оруулах» дарна.</p>
+    <textarea id="code" placeholder="Код энд гарна / буулгана"></textarea><div class="muted">Код гаргаад, textarea дээр дарж бүгдийг сонгон хуулна.</div>
+    <div class="row" style="margin-top:8px"><button class="btn sec grow" id="exp">Код гаргах</button><button class="btn sec grow" id="imp">Оруулах</button></div>
+    <button class="btn sec" style="margin-top:8px;color:var(--red);border-color:var(--red)" id="rst">Бүх явцыг арилгах</button></div>`;
+  $app.innerHTML=h;
+  document.getElementById("spy").onchange=e=>{S.pinyin=e.target.checked;save();};
+  document.getElementById("ssd").onchange=e=>{S.sound=e.target.checked;save();};
+  document.getElementById("exp").onclick=()=>{document.getElementById("code").value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));};
+  document.getElementById("imp").onclick=()=>{ try{ const o=JSON.parse(decodeURIComponent(escape(atob(document.getElementById("code").value.trim())))); if(!o.stars) throw 0; S=Object.assign(fresh(),o); save(); vMe(); msg("✅ Явц амжилттай орлоо."); }catch(e){ msg("❌ Код буруу байна."); } };
+  document.getElementById("rst").onclick=()=>{ const b=document.getElementById("rst"); if(b.dataset.sure){ S=fresh(); save(); vMe(); msg("Явц арилгагдлаа."); } else { b.dataset.sure="1"; b.textContent="Дахин дарвал бүх явц арилна (буцаахгүй)"; } };
+}
+
+/* ---------- Иероглиф бичих (зураасны дараалал) ---------- */
+const WBANDS=[["1-2","1–2",100],["3","3",150],["4","4",150],["5","5",150],["6","6",150],["7-9","7–9",500]];
+let wband="1-2", SD={}, charInfo=null, P=null, SID=0;
+function buildInfo(){
+  if(charInfo) return; charInfo={}; const best={};
+  W.forEach(r=>{ for(const c of new Set(r[2])){ const s=(r[2].length===1?2:0)+(r[5]?3:0); if(!(c in best)||s>best[c]){best[c]=s;charInfo[c]=r;} } });
+}
+async function loadBand(b){
+  if(SD[b]) return SD[b];
+  const r=await fetch("strokes/"+b+".json"); if(!r.ok) throw new Error("load"); SD[b]=await r.json(); return SD[b];
+}
+const wStars=c=>(S.write&&S.write[c])||0;
+async function vWrite(){
+  buildInfo();
+  $app.innerHTML=`<h2>✍️ Иероглиф бичих</h2>
+    <div class="note">Албан ёсны тойм дахь <b>бичих ёстой иероглифүүд</b> (书写字) — нийт 1200. Зураасыг зөв дарааллаар, зөв чиглэлд бичнэ. Эхлээд дарааллыг анимацаар үзээд, дараа нь өөрөө бичнэ.</div>
+    <div class="card"><div class="wbands">${WBANDS.map(b=>`<button class="wb ${b[0]===wband?"on":""}" data-b="${b[0]}">HSK ${b[1]} <small>(${b[2]})</small></button>`).join("")}</div></div>
+    <div class="card" id="wg">Ачаалж байна…</div>`;
+  $app.querySelectorAll(".wb").forEach(b=>b.onclick=()=>{wband=b.dataset.b;vWrite();});
+  let d; try{ d=await loadBand(wband); }catch(e){ document.getElementById("wg").innerHTML="Өгөгдөл ачаалж чадсангүй. Дахин оролдоно уу."; return; }
+  if(tab!=="write") return;
+  const cs=Object.keys(d); const done=cs.filter(c=>wStars(c)>0).length;
+  document.getElementById("wg").innerHTML=`<div class="muted" style="margin-bottom:8px">Бичсэн: ${done}/${cs.length}</div><div class="wgrid">${cs.map(c=>`<button class="wch" data-c="${c}"><span class="hz">${c}</span><small>${"★".repeat(wStars(c))}${"☆".repeat(3-wStars(c))}</small></button>`).join("")}</div>`;
+  document.querySelectorAll(".wch").forEach(b=>b.onclick=()=>go("wp",b.dataset.c));
+}
+const NS="http://www.w3.org/2000/svg";
+function polyLen(m){let L=0;for(let i=1;i<m.length;i++)L+=Math.hypot(m[i][0]-m[i-1][0],m[i][1]-m[i-1][1]);return L;}
+function resample(pts,n){
+  if(pts.length===1) return Array.from({length:n},()=>pts[0]);
+  const L=polyLen(pts); if(L===0) return Array.from({length:n},()=>pts[0]);
+  const out=[pts[0]]; let acc=0,i=1,prev=pts[0]; const step=L/(n-1);
+  let need=step;
+  while(out.length<n-1 && i<pts.length){
+    const seg=Math.hypot(pts[i][0]-prev[0],pts[i][1]-prev[1]);
+    if(seg>=need && seg>0){ const t=need/seg; const np=[prev[0]+(pts[i][0]-prev[0])*t,prev[1]+(pts[i][1]-prev[1])*t]; out.push(np); prev=np; need=step; }
+    else { need-=seg; prev=pts[i]; i++; }
+  }
+  while(out.length<n) out.push(pts[pts.length-1]);
+  return out;
+}
+function avgDist(a,b){let s=0;for(let i=0;i<a.length;i++)s+=Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1]);return s/a.length;}
+function matchScore(user,med){ // → {fwd,rev,ok-ish}
+  const N=8; const u=resample(user,N), m=resample(med,N);
+  return {fwd:avgDist(u,m), rev:avgDist(u,m.slice().reverse()), start:Math.hypot(u[0][0]-m[0][0],u[0][1]-m[0][1])};
+}
+function vPractice(c){
+  const d=SD[wband]&&SD[wband][c]; if(!d){ go("write"); return; }
+  const keys=Object.keys(SD[wband]); const pos=keys.indexOf(c); const nextC=keys[pos+1];
+  const info=charInfo[c];
+  P={c,d,idx:0,miss:0,consec:0,trace:true,done:false,anim:false,sid:++SID,pts:null,drawing:false};
+  const strokes=d.s.map(s=>`<path d="${s}"/>`).join("");
+  $app.innerHTML=`<div class="row" style="margin-bottom:6px"><button class="btn sec" style="width:auto;padding:8px 12px" id="wback">←</button><h2 class="hz" style="margin:0;font-size:30px">${c}</h2><span class="pill">${d.s.length} зураас</span></div>
+    <div class="card" style="text-align:center">
+      <div style="max-width:340px;margin:0 auto"><svg id="ws" viewBox="0 0 1024 1024" style="width:100%;height:auto;touch-action:none;background:#fffdf7;border:2px solid #c9c2ae;border-radius:10px;display:block">
+        <g stroke="#ddd5c0" stroke-width="3" stroke-dasharray="14 12"><line x1="0" y1="512" x2="1024" y2="512"/><line x1="512" y1="0" x2="512" y2="1024"/><line x1="0" y1="0" x2="1024" y2="1024"/><line x1="1024" y1="0" x2="0" y2="1024"/></g>
+        <g transform="translate(0,900) scale(1,-1)">
+          <g id="wbase" fill="#e4dfd0">${strokes}</g>
+          <g id="wdone" fill="#1c2420"></g>
+          <g id="wanim"></g>
+          <g id="whint"></g>
+        </g>
+        <polyline id="wuser" fill="none" stroke="#1f6b4a" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" points=""/>
+      </svg></div>
+      <div id="wmsg" class="q-txt" style="font-size:16px;min-height:26px">Зураас 1-ийг бич ✍️</div>
+      <div class="row"><button class="btn sec grow" id="wplay">▶ Дараалал үзэх</button><button class="btn sec grow" id="wreset">↻ Дахин</button></div>
+      <label class="sw" style="margin-top:10px;justify-content:center"><input type="checkbox" id="wtr" checked> Загвар харуулах (мөшгөх)</label>
+      ${info?`<div class="muted" style="margin-top:8px">Жишээ үг: <span class="hz" style="font-size:18px">${esc(info[2])}</span> ${esc(info[3])}${info[5]?" — "+esc(info[5]):""}</div>`:""}
+    </div><div id="wres"></div>`;
+  document.getElementById("wback").onclick=()=>go("write");
+  document.getElementById("wplay").onclick=wAnimate;
+  document.getElementById("wreset").onclick=()=>vPractice(c);
+  document.getElementById("wtr").onchange=e=>{P.trace=e.target.checked;document.getElementById("wbase").style.display=P.trace?"":"none";};
+  wBind();
+  setTimeout(()=>{ if(P&&P.c===c) wAnimate(); },300);
+}
+function wBind(){
+  const svg=document.getElementById("ws");
+  const toPt=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*1024,(e.clientY-r.top)/r.height*1024];};
+  svg.addEventListener("pointerdown",e=>{ if(!P||P.done||P.anim) return; e.preventDefault(); try{svg.setPointerCapture(e.pointerId);}catch(_){} P.drawing=true; P.pts=[toPt(e)]; wDraw(); });
+  svg.addEventListener("pointermove",e=>{ if(!P||!P.drawing) return; e.preventDefault(); P.pts.push(toPt(e)); wDraw(); });
+  const end=e=>{ if(!P||!P.drawing) return; P.drawing=false; wJudge(); };
+  svg.addEventListener("pointerup",end); svg.addEventListener("pointercancel",end);
+}
+function wDraw(){ document.getElementById("wuser").setAttribute("points",P.pts.map(p=>p[0].toFixed(0)+","+p[1].toFixed(0)).join(" ")); }
+function wMsg(t,color){ const m=document.getElementById("wmsg"); if(m){m.textContent=t;m.style.color=color||"";} }
+function wClearUser(){ const u=document.getElementById("wuser"); if(u){u.setAttribute("points","");u.setAttribute("stroke","#1f6b4a");} }
+function wJudge(){
+  const n=P.d.s.length; const user=P.pts.map(p=>[p[0],900-p[1]]); // зургийн координат → иероглифийн координат
+  const uLen=polyLen(user);
+  const cur=P.d.m[P.idx]; const mLen=polyLen(cur);
+  const sc=matchScore(user,cur);
+  const lenOk = mLen<150 ? uLen<mLen*3+60 : (uLen>mLen*0.4 && uLen<mLen*2.3);
+  const okFwd = sc.fwd<150 && sc.start<190 && lenOk;
+  if(okFwd){
+    const g=document.getElementById("wdone"); const p=document.createElementNS(NS,"path"); p.setAttribute("d",P.d.s[P.idx]); g.appendChild(p);
+    document.getElementById("whint").innerHTML="";
+    P.idx++; P.consec=0; wClearUser();
+    if(P.idx>=n){ wFinish(); } else wMsg("Зөв! Зураас "+(P.idx+1)+" ✍️","var(--ok)");
+    return;
+  }
+  P.miss++; P.consec++;
+  let why="Буруу, дахин оролдоорой.";
+  if(sc.rev<150 && sc.fwd>=150) why="Зураасны чиглэл эсрэг байна.";
+  else { for(let j=P.idx+1;j<n;j++){ const s2=matchScore(user,P.d.m[j]); if(s2.fwd<110 && s2.start<150){ why="Энэ зураас дараа бичигдэнэ — дарааллаа шалга."; break; } } }
+  wMsg(why,"var(--bad)");
+  const u=document.getElementById("wuser"); u.setAttribute("stroke","#c0392b");
+  setTimeout(()=>{ if(P&&!P.drawing) wClearUser(); },450);
+  if(P.consec>=2) wHint();
+}
+function wHint(){
+  const h=document.getElementById("whint"); const id="wh"+P.sid+"_"+P.idx;
+  h.innerHTML=`<path d="${P.d.s[P.idx]}" fill="#2e8b57" opacity=".55"/>`;
+  setTimeout(()=>{ if(h) h.innerHTML=""; },1400);
+}
+function wFinish(){
+  P.done=true; const c=P.c; const st=P.miss===0?3:P.miss<=3?2:1; const xp=10+st*5;
+  S.write=S.write||{}; if(st>(S.write[c]||0)) S.write[c]=st; addXp("write",xp); save();
+  wMsg("");
+  const keys=Object.keys(SD[wband]); const nx=keys[keys.indexOf(c)+1];
+  document.getElementById("wres").innerHTML=`<div class="card"><div class="stars">${"★".repeat(st)}${"☆".repeat(3-st)}</div><p style="text-align:center"><b>${P.miss===0?"Алдаагүй! 🎉":"Бичлээ — "+P.miss+" алдаатай"}</b> · +${xp} оноо</p>
+    <div class="row"><button class="btn sec grow" id="wagain">↻ Дахин</button>${nx?`<button class="btn grow" id="wnext">Дараагийнх: ${nx} →</button>`:""}</div></div>`;
+  document.getElementById("wagain").onclick=()=>vPractice(c);
+  const b=document.getElementById("wnext"); if(b) b.onclick=()=>go("wp",nx);
+}
+function wAnimate(){
+  if(!P||P.anim) return; const my=P.sid; const tok=++SID; P.sid=tok; P.anim=true;
+  // анимацийн үед бичсэн зураасыг түр арилгана
+  document.getElementById("wdone").innerHTML=""; P.idx=0; P.miss=0; P.consec=0; P.done=false; wClearUser(); document.getElementById("wres").innerHTML="";
+  const g=document.getElementById("wanim"); g.innerHTML=""; wMsg("Зураасны дараалал…");
+  const d=P.d; let i=0;
+  const step=()=>{
+    if(!P||P.sid!==tok||!document.getElementById("wanim")) return;
+    if(i>=d.s.length){ P.anim=false; g.innerHTML=""; document.getElementById("wdone").innerHTML=""; wMsg("Одоо өөрөө бич: зураас 1 ✍️"); return; }
+    const id="wc"+tok+"_"+i; const med=d.m[i]; const L=polyLen(med)+40;
+    const cp=document.createElementNS(NS,"clipPath"); cp.setAttribute("id",id); const cpp=document.createElementNS(NS,"path"); cpp.setAttribute("d",d.s[i]); cp.appendChild(cpp); g.appendChild(cp);
+    const path=document.createElementNS(NS,"path");
+    path.setAttribute("d","M"+med.map(p=>p[0]+" "+p[1]).join(" L"));
+    path.setAttribute("fill","none"); path.setAttribute("stroke","#1c2420"); path.setAttribute("stroke-width","150"); path.setAttribute("stroke-linecap","round"); path.setAttribute("stroke-linejoin","round");
+    path.setAttribute("clip-path","url(#"+id+")"); path.style.strokeDasharray=L; path.style.strokeDashoffset=L;
+    g.appendChild(path); path.getBoundingClientRect();
+    const dur=Math.max(.35,L/1100); path.style.transition="stroke-dashoffset "+dur+"s linear"; path.style.strokeDashoffset=0;
+    wMsg("Зураас "+(i+1)+" / "+d.s.length);
+    setTimeout(()=>{ i++; step(); },dur*1000+180);
+  };
+  step();
+}
+
+/* ---------- Дүрэм ---------- */
+const GPAGES={"1":[386,387,388],"2":[389,390,391],"3":[392,393,394],"4":[395,396,397],"5":[398,399,400],"6":[401,402],"7-9":[403,404,405,406]};
+let GD=null, gband="1";
+async function loadGram(){ if(GD) return GD; const r=await fetch("grammar.json"); if(!r.ok) throw new Error("g"); GD=await r.json(); return GD; }
+const gKey=(lv,i)=>lv+":"+i;
+async function vGrammar(){
+  $app.innerHTML=`<h2>📐 Дүрэм</h2>
+   <div class="note">Албан ёсны тоймын дүрмийн жагсаалт түвшин бүрт байна. Бүх түвшинд (HSK 1–9) монгол тайлбар, жишээ, дасгал бэлэн.</div>
+   <div class="card"><div class="wbands">${LEVELS.map(l=>`<button class="wb ${l===gband?"on":""}" data-b="${l}">HSK ${LV_LABEL[l]}</button>`).join("")}</div></div><div id="gbody"></div>`;
+  $app.querySelectorAll(".wb").forEach(b=>b.onclick=()=>{gband=b.dataset.b;vGrammar();});
+  let d; try{ d=await loadGram(); }catch(e){ document.getElementById("gbody").innerHTML='<div class="card">Өгөгдөл ачаалж чадсангүй.</div>'; return; }
+  if(tab!=="gram") return;
+  const L=d[gband]||[];
+  let h="";
+  if(L.length){
+    h+=`<div class="card"><b>Хичээлүүд (${L.length})</b><div style="margin-top:8px">`+L.map((g,i)=>{const st=(S.gram&&S.gram[gKey(gband,i)])||0;return `<button class="gl" data-i="${i}"><span class="grow"><b class="hz" style="font-size:16px">${esc(g.t)}</b><div class="muted">${esc(g.p)}</div></span><span style="color:var(--gold)">${"★".repeat(st)}${"☆".repeat(3-st)}</span></button>`;}).join("")+`</div></div>`;
+  } else h+=`<div class="card">Энэ түвшний монгол хичээл удахгүй нэмэгдэнэ. Доорх албан ёсны жагсаалтыг харна уу.</div>`;
+  h+=`<div class="card"><b>Албан ёсны дүрмийн жагсаалт — HSK ${LV_LABEL[gband]}</b><p class="muted">Албан ёсны тоймоос (хятад хэлээр). Шалгалтад орох дүрмийн бүх зүйлс энд байна.</p>${GPAGES[gband].map(p=>`<img class="gimg" loading="lazy" alt="HSK ${LV_LABEL[gband]} дүрмийн хүснэгт" src="gram/g${gband}-${p}.jpg">`).join("")}</div>`;
+  document.getElementById("gbody").innerHTML=h;
+  document.querySelectorAll(".gl").forEach(b=>b.onclick=()=>go("gl",gband+":"+b.dataset.i));
+}
+function vGLesson(key){
+  const [lv,iS]=key.split(":"); const i=+iS; const g=GD[lv][i];
+  let h=`<div class="row" style="margin-bottom:6px"><button class="btn sec" style="width:auto;padding:8px 12px" id="gb">←</button><h2 class="hz" style="margin:0;font-size:22px">${esc(g.t)}</h2></div>
+   <div class="card"><div class="pill">${esc(g.p)}</div><p style="margin:10px 0">${esc(g.r)}</p>
+   <b>Жишээ</b>${g.e.map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="hz" style="font-size:22px">${esc(e[0])} <button class="audio" style="width:34px;height:34px;font-size:16px;margin:0 0 0 6px" data-say="${esc(e[0])}">🔊</button></div><div style="color:var(--green)">${esc(e[1])}</div><div>${esc(e[2])}</div></div>`).join("")}</div>
+   <button class="btn" id="gq">✍️ Дасгал хийх (${g.q.length})</button>`;
+  $app.innerHTML=h;
+  document.getElementById("gb").onclick=()=>go("gram");
+  $app.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));
+  document.getElementById("gq").onclick=()=>{
+    const qs=g.q.map((q,k)=>{ const id=-(i*100+k+1); const opts=q[1].map((t,j)=>({id: j===q[2]?id:id-(j+1)*100000, label:esc(t)}));
+      return {type:"gram",w:[id,"g",q[1][q[2]],"","",q[3]],prompt:`<div class="q-txt hz" style="font-size:24px">${esc(q[0])}</div>`,opts:shuffle(opts)}; });
+    runQuiz({title:g.t,qs,onDone:res=>{
+      const acc=res.right/res.total; const st=acc>=1?3:acc>=.5?2:1; const gain=res.pts+st*10;
+      S.gram=S.gram||{}; if(st>(S.gram[key]||0)) S.gram[key]=st; addXp("gram",gain); save();
+      $app.innerHTML=`<div class="card"><div class="stars">${"★".repeat(st)}${"☆".repeat(3-st)}</div><div class="big-num">${res.right}/${res.total}</div><p style="text-align:center"><b>+${gain} оноо</b></p></div><div class="row"><button class="btn sec grow" id="ga">↻ Дахин</button><button class="btn grow" id="go1">Хичээлүүд</button></div>`;
+      document.getElementById("ga").onclick=()=>vGLesson(key); document.getElementById("go1").onclick=()=>go("gram");
+    }});
+  };
+}
+
+paintTop();
+fetch("vocab.json").then(r=>r.json()).then(d=>{W=d;indexData();go("map");}).catch(()=>{$app.innerHTML='<div class="card"><b>Өгөгдөл ачаалж чадсангүй.</b><p class="muted">Хуудсыг дахин ачаална уу.</p></div>';});
+</script>
+</body>
+</html>
